@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cõi Tịnh Độ & Ngân Hà Vũ Trụ - Siêu Phiên Bản</title>
+    <style>
+        * { box-sizing: border-box; }
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+            background-color: #000; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+        #canvas { display: block; width: 100%; height: 100%; }
+        
+        .overlay {
+            position: absolute; top: 15px; left: 50%; transform: translateX(-50%);
+            color: #ffd700; text-align: center; pointer-events: none;
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.8); z-index: 10; width: 90%;
+            transition: all 0.5s ease;
+        }
+        h1 { margin: 0; font-size: 1.2rem; letter-spacing: 2px; text-transform: uppercase; }
+        p { margin: 4px 0 0; font-size: 0.8rem; color: #b0e0e6; letter-spacing: 1px; }
+
+        /* Bảng điều khiển (Control Panel) */
+        .control-btn {
+            position: absolute; top: 15px; right: 15px; background: rgba(0,0,0,0.6);
+            border: 1px solid #ffd700; color: #ffd700; padding: 8px 12px; border-radius: 8px;
+            cursor: pointer; z-index: 20; font-size: 0.9rem; backdrop-filter: blur(5px);
+        }
+        .panel {
+            position: absolute; top: 60px; right: 15px; background: rgba(10, 10, 25, 0.9);
+            border: 1px solid rgba(255, 215, 0, 0.4); padding: 15px; border-radius: 12px;
+            z-index: 20; width: 260px; backdrop-filter: blur(10px); display: none; color: #fff;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+        }
+        .panel.active { display: block; }
+        .panel label { display: block; font-size: 0.75rem; margin-bottom: 5px; color: #ffd700; }
+        .panel select, .panel input[type=range] { width: 100%; margin-bottom: 12px; background: #111; color: #fff; border: 1px solid #444; padding: 5px; border-radius: 4px; }
+        .panel button { width: 100%; background: #ffd700; color: #000; border: none; padding: 6px; font-weight: bold; border-radius: 4px; cursor: pointer; margin-top: 5px; }
+
+        /* Khung nhập tâm nguyện (Wish Star Wall) */
+        .wish-box {
+            position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+            display: flex; gap: 8px; z-index: 20; width: 90%; max-width: 400px;
+            background: rgba(0, 0, 0, 0.6); padding: 8px; border-radius: 30px;
+            border: 1px solid rgba(255, 215, 0, 0.5); backdrop-filter: blur(8px);
+        }
+        .wish-box input {
+            flex: 1; background: transparent; border: none; color: #fff; padding: 0 12px;
+            outline: none; font-size: 0.85rem;
+        }
+        .wish-box input::placeholder { color: rgba(255,255,255,0.5); }
+        .wish-box button {
+            background: #ffd700; border: none; padding: 8px 16px; border-radius: 20px;
+            font-weight: bold; cursor: pointer; font-size: 0.8rem; color: #000;
+        }
+
+        .hint {
+            position: absolute; bottom: 75px; left: 50%; transform: translateX(-50%);
+            color: #fff; background: rgba(0,0,0,0.6); padding: 5px 12px; border-radius: 15px;
+            border: 1px solid #ffd700; font-size: 0.75rem; pointer-events: none; z-index: 10;
+        }
+
+        .toast {
+            position: absolute; top: 90px; left: 50%; transform: translateX(-50%);
+            background: rgba(255, 215, 0, 0.9); color: #000; padding: 6px 16px;
+            border-radius: 20px; font-size: 0.8rem; font-weight: bold; z-index: 30;
+            opacity: 0; transition: opacity 0.5s ease; pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="overlay" id="overlay">
+        <h1 id="title">Hố Đen Ngân Hà</h1>
+        <p id="desc">Chạm vào tâm để thỉnh Phật hiện ra • Chạm màn hình phóng siêu tân tinh</p>
+    </div>
+
+    <div class="hint" id="hint">💡 Chạm tâm vòng tròn để Phật hiện ra</div>
+    <div class="toast" id="toast">🌟 Tâm nguyện đã hòa vào ngân hà!</div>
+
+    <button class="control-btn" onclick="togglePanel()">⚙️ Cài đặt</button>
+
+    <div class="panel" id="controlPanel">
+        <label>CHỌN CÕI GIỚI (REALM)</label>
+        <select id="realmSelect" onchange="changeRealm(this.value)">
+            <option value="0">🌌 1. Hố Đen Ngân Hà Trọng Tâm</option>
+            <option value="1">🌟 2. Cõi Cực Lạc (Phật A Di Đà)</option>
+            <option value="2">🌿 3. Cõi Lưu Ly (Phật Dược Sư)</option>
+            <option value="3">🌸 4. Cõi Phổ Môn (Bồ Tát Quán Thế Âm)</option>
+        </select>
+
+        <label>MÀU SẮC CHỦ ĐẠO (THEME)</label>
+        <select id="themeSelect" onchange="changeTheme(this.value)">
+            <option value="default">Đa sắc vũ trụ</option>
+            <option value="golden">Vàng kim tịnh độ</option>
+            <option value="pink">Hồng liên hoa</option>
+            <option value="jade">Xanh ngọc bích</option>
+        </select>
+
+        <label>TỐC ĐỘ QUAY: <span id="speedVal">1.0</span>x</label>
+        <input type="range" id="speedRange" min="0.2" max="3.0" step="0.1" value="1.0" oninput="updateSpeed(this.value)">
+
+        <label>ÂM THANH THIỀN ĐỊNH (AMBIENT AUDIO)</label>
+        <button onclick="toggleAudio()" id="audioBtn">🔊 Bật Âm Thanh Chuông</button>
+    </div>
+
+    <div class="wish-box">
+        <input type="text" id="wishInput" placeholder="Nhập lời cầu nguyện của bạn..." maxlength="60">
+        <button onclick="sendWish()">Gửi Sao</button>
+    </div>
+
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const titleEl = document.getElementById('title');
+        const descEl = document.getElementById('desc');
+        const hintEl = document.getElementById('hint');
+        const controlPanel = document.getElementById('controlPanel');
+        const speedVal = document.getElementById('speedVal');
+        const toastEl = document.getElementById('toast');
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        let currentRealm = 0;
+        let currentTheme = 'default';
+        let speedMultiplier = 1.0;
+        let audioActive = false;
+        let audioCtx = null;
+
+        const realmsData = [
+            { title: "Hố Đen Ngân Hà", desc: "Nơi Ánh Sáng Trí Tuệ & Hố Đen Hội Tụ" },
+            { title: "Cõi Cực Lạc - Phật A Di Đà", desc: "Ánh sáng vàng kim vô lượng, Phật hiện thân quang lâm" },
+            { title: "Cõi Lưu Ly - Phật Dược Sư", desc: "Ánh sáng ngọc bích chữa lành, Phật hiện thân cứu độ" },
+            { title: "Cõi Phổ Môn - Bồ Tát Quán Thế Âm", desc: "Từ bi vô lượng, tôn tượng Bồ Tát hiện thân phóng quang" }
+        ];
+
+        function togglePanel() {
+            controlPanel.classList.toggle('active');
+        }
+
+        function changeRealm(val) {
+            currentRealm = parseInt(val);
+            document.getElementById('realmSelect').value = currentRealm;
+            titleEl.innerText = realmsData[currentRealm].title;
+            descEl.innerText = realmsData[currentRealm].desc;
+            if(currentRealm > 0) playBellSound();
+        }
+
+        function changeTheme(val) {
+            currentTheme = val;
+        }
+
+        function updateSpeed(val) {
+            speedMultiplier = parseFloat(val);
+            speedVal.innerText = val;
+        }
+
+        // Web Audio API - Tạo chuông chùa / âm thanh thiền
+        function toggleAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            audioActive = !audioActive;
+            const btn = document.getElementById('audioBtn');
+            if (audioActive) {
+                btn.innerText = "🔇 Tắt Âm Thanh";
+                btn.style.background = "#ff4500";
+                playBellSound();
+                setInterval(() => {
+                    if (audioActive) playBellSound();
+                }, 8000);
+            } else {
+                btn.innerText = "🔊 Bật Âm Thanh Chuông";
+                btn.style.background = "#ffd700";
+            }
+        }
+
+        function playBellSound() {
+            if (!audioActive || !audioCtx) return;
+            try {
+                let osc = audioCtx.createOscillator();
+                let gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(528, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 4.0);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 4.0);
+            } catch(e) {}
+        }
+
+        // Tương tác chạm trung tâm để đổi cõi giới & Phật hiện ra
+        window.addEventListener('click', (e) => {
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            const dist = Math.hypot(e.clientX - cx, e.clientY - cy);
+
+            if (dist < 60) {
+                currentRealm = (currentRealm + 1) % realmsData.length;
+                changeRealm(currentRealm);
+            } else if (!e.target.closest('.panel') && !e.target.closest('.wish-box') && !e.target.closest('.control-btn')) {
+                spawnSupernova();
+            }
+        });
+
+        const particles = [];
+        const numParticles = 1400;
+
+        class Particle {
+            constructor(isWish = false, wishText = "") {
+                this.isWish = isWish;
+                this.wishText = wishText;
+                this.reset();
+            }
+            reset() {
+                this.angle = Math.random() * Math.PI * 2;
+                this.radius = this.isWish ? 20 : Math.random() * (Math.max(canvas.width, canvas.height) * 0.75) + 20;
+                this.speed = (Math.random() * 0.0015 + 0.0005) * speedMultiplier * (canvas.width / this.radius);
+                this.size = this.isWish ? Math.random() * 3 + 3 : Math.random() * 2 + 0.4;
+                this.updateColor();
+                this.alpha = Math.random() * 0.8 + 0.2;
+            }
+            updateColor() {
+                if (this.isWish) {
+                    this.color = '#ffffff';
+                    this.alpha = 1.0;
+                    return;
+                }
+                if (currentTheme === 'golden') {
+                    const cols = ['#ffd700', '#ffaa00', '#ffffff', '#fff8dc'];
+                    this.color = cols[Math.floor(Math.random() * cols.length)];
+                } else if (currentTheme === 'pink') {
+                    const cols = ['#ff69b4', '#da70d6', '#ffb6c1', '#ffffff'];
+                    this.color = cols[Math.floor(Math.random() * cols.length)];
+                } else if (currentTheme === 'jade') {
+                    const cols = ['#00fa9a', '#00ffff', '#20b2aa', '#ffffff'];
+                    this.color = cols[Math.floor(Math.random() * cols.length)];
+                } else {
+                    if (currentRealm > 0) {
+                        const cols = currentRealm === 1 ? ['#ffd700', '#ffffff', '#ffeb3b'] :
+                                     currentRealm === 2 ? ['#00ffff', '#00fa9a', '#ffffff'] :
+                                     ['#ff69b4', '#da70d6', '#ffffff'];
+                        this.color = cols[Math.floor(Math.random() * cols.length)];
+                    } else {
+                        const cols = ['#ffd700', '#ffaa00', '#da70d6', '#00ffff', '#ffffff', '#ff4500'];
+                        this.color = cols[Math.floor(Math.random() * cols.length)];
+                    }
+                }
+            }
+            update() {
+                this.angle += this.speed * speedMultiplier;
+                if (currentRealm > 0 || this.isWish) {
+                    this.radius += 0.3 * speedMultiplier;
+                    if (this.radius > Math.max(canvas.width, canvas.height) * 0.85) {
+                        if (this.isWish) {
+                            this.reset();
+                        } else {
+                            this.radius = 20;
+                            this.updateColor();
+                        }
+                    }
+                } else {
+                    if (this.radius < 90) {
+                        this.radius -= 0.2 * speedMultiplier;
+                        if (this.radius <= 15) this.reset();
+                    }
+                }
+            }
+            draw() {
+                const cx = canvas.width / 2;
+                const cy = canvas.height / 2;
+                const x = cx + Math.cos(this.angle) * this.radius;
+                const y = cy + Math.sin(this.angle) * this.radius;
+
+                ctx.beginPath();
+                ctx.arc(x, y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.alpha;
+                ctx.shadowBlur = this.isWish ? 15 : 6;
+                ctx.shadowColor = this.color;
+                ctx.fill();
+
+                if (this.isWish && this.wishText) {
+                    ctx.font = '10px Segoe UI';
+                    ctx.fillStyle = '#ffd700';
+                    ctx.fillText(this.wishText, x + 8, y);
+                }
+
+                ctx.globalAlpha = 1.0;
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        for (let i = 0; i < numParticles; i++) {
+            particles.push(new Particle());
+        }
+
+        function spawnSupernova() {
+            for(let i=0; i<30; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function sendWish() {
+            const input = document.getElementById('wishInput');
+            const text = input.value.trim();
+            if(!text) return;
+
+            particles.push(new Particle(true, text));
+            input.value = "";
+
+            toastEl.style.opacity = '1';
+            setTimeout(() => {
+                toastEl.style.opacity = '0';
+            }, 3000);
+        }
+
+        const mantras = ["", "ॐ मणिपद्मे हूँ", "Bhaiṣajyaguru", "Om Mani Padme Hum"];
+
+        // Hàm vẽ hình tượng Phật hiển hiện tọa thiền giữa tâm
+        function drawBuddhaFigure(cx, cy, color) {
+            ctx.save();
+            ctx.shadowBlur = 40;
+            ctx.shadowColor = color;
+
+            // Hào quang tỏa ra sau đầu Phật
+            ctx.beginPath();
+            ctx.arc(cx, cy - 10, 35, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+            ctx.fill();
+
+            // Đài sen (Lotus Throne)
+            ctx.fillStyle = color;
+            for (let i = -3; i <= 3; i++) {
+                ctx.beginPath();
+                ctx.ellipse(cx + i * 8, cy + 24, 7, 12, i * 0.15, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Thân hình tọa thiền (Meditating Body Silhouette)
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - 22);        // Nhục kế / Đỉnh đầu
+            ctx.lineTo(cx - 18, cy + 18);   // Vai / Tay trái
+            ctx.lineTo(cx + 18, cy + 18);   // Vai / Tay phải
+            ctx.closePath();
+            ctx.fillStyle = color;
+            ctx.fill();
+
+            // Đầu Phật
+            ctx.beginPath();
+            ctx.arc(cx, cy - 12, 10, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function animate() {
+            ctx.fillStyle = currentRealm > 0 ? 'rgba(5, 5, 20, 0.15)' : 'rgba(0, 0, 0, 0.12)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+
+            if (currentRealm > 0) {
+                const gradColor = currentRealm === 1 ? 'rgba(255, 215, 0, 0.8)' :
+                                  currentRealm === 2 ? 'rgba(0, 255, 255, 0.8)' : 'rgba(255, 105, 180, 0.8)';
+                
+                const gradient = ctx.createRadialGradient(cx, cy, 10, cx, cy, 280);
+                gradient.addColorStop(0, gradColor);
+                gradient.addColorStop(0.5, 'rgba(255, 255, 255, 0.25)');
+                gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(cx, cy, 280, 0, Math.PI * 2);
+                ctx.fill();
+
+                // PHẬT HIỆN RA TẠI TÂM
+                const buddhaColor = currentRealm === 1 ? '#ffd700' : currentRealm === 2 ? '#00ffff' : '#ff69b4';
+                drawBuddhaFigure(cx, cy, buddhaColor);
+
+                // Vòng chữ Phạn quay quanh tâm
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(Date.now() * 0.0005 * speedMultiplier);
+                ctx.font = 'bold 12px Segoe UI';
+                ctx.fillStyle = '#ffd700';
+                ctx.textAlign = 'center';
+                ctx.fillText("✨ " + mantras[currentRealm] + " ✨", 0, -65);
+                ctx.restore();
+
+            } else {
+                // Hố đen ngân hà tiêu chuẩn
+                const gradient = ctx.createRadialGradient(cx, cy, 5, cx, cy, 140);
+                gradient.addColorStop(0, 'rgba(0, 0, 0, 1)');
+                gradient.addColorStop(0.25, 'rgba(255, 215, 0, 0.35)');
+                gradient.addColorStop(0.6, 'rgba(186, 85, 211, 0.2)');
+                gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(cx, cy, 140, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#000000';
+                ctx.beginPath();
+                ctx.arc(cx, cy, 32, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.strokeStyle = '#ffd700';
+                ctx.lineWidth = 2.5;
+                ctx.shadowBlur = 25;
+                ctx.shadowColor = '#ffd700';
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+            }
+
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+    </script>
+</body>
+</html>
